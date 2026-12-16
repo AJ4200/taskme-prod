@@ -106,7 +106,7 @@ const Notepad: React.FC = () => {
             </div>
             <Link href="/">
               <h1 className="whitespace-nowrap text-center text-3xl text-gray-300">
-                Task.Me<span className="text-xs">alpha 1.2</span>
+                Task.Me<span className="text-xs">beta</span>
               </h1>
             </Link>
           </div>

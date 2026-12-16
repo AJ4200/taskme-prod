@@ -13,7 +13,7 @@ const Notebook: React.FC = () => {
           <p>
             Task.ME
             <br />
-            <span className="text-lg"> alpha!</span>
+            <span className="text-lg"> beta!</span>
           </p>
         </div>
         <div className="page two"></div>

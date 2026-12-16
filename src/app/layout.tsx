@@ -8,6 +8,7 @@ import AppProviders from "~/components/providers/AppProviders";
 export const metadata: Metadata = {
   title: "Task.Me",
   description: "Task everybody",
+  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
 };
 
 export default function RootLayout({
