@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ConnectionStatus } from "@prisma/client";
 import AccountabilityBoard from "./AccountabilityBoard";
 import { motion } from "framer-motion";
@@ -19,6 +19,8 @@ const Notepad: React.FC = () => {
   const [username, setUsername] = useState<string | null>(null);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
   const [options, setOptions] = useState(false);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
+  const closeOptions = useCallback(() => setOptions(false), []);
   const { request: notifyRequest, warning: notifyWarning } = useNotifications();
 
   useEffect(() => {
@@ -114,9 +116,11 @@ const Notepad: React.FC = () => {
           <div className="notepad-header-profile">
             {username ? (
               <motion.button
+                ref={profileButtonRef}
                 type="button"
                 className="flex min-h-11 min-w-0 items-center gap-2"
                 aria-label={`Profile options for ${username}`}
+                aria-haspopup="true"
                 aria-expanded={options}
                 aria-controls={options ? "profile-options" : undefined}
                 title={username}
@@ -198,7 +202,9 @@ const Notepad: React.FC = () => {
             </div>
           )}
         </div>
-        {options && <ProfileOptions />}
+        {options && username && (
+          <ProfileOptions anchor={profileButtonRef} username={username} onClose={closeOptions} />
+        )}
       </header>
       <div className="paper">
         {view === "tasks" ? (

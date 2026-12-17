@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 
 type NotificationType = "success" | "error" | "fail" | "warning" | "request" | "chat";
 
@@ -42,6 +43,7 @@ export const setPendingNotification = (type: NotificationType, message: string) 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const pathname = usePathname();
 
   const notify = useCallback((type: NotificationType, message: string) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -65,7 +67,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     } finally {
       sessionStorage.removeItem(PENDING_NOTIFICATION_KEY);
     }
-  }, [notify]);
+  }, [notify, pathname]);
 
   useEffect(() => {
     const resolveTarget = () => {
@@ -80,7 +82,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       window.removeEventListener("focus", resolveTarget);
       window.removeEventListener("hashchange", resolveTarget);
     };
-  }, []);
+  }, [pathname]);
 
   const value = useMemo<NotificationContextValue>(
     () => ({
