@@ -86,6 +86,7 @@ model User {
   email                  String         @unique
   username               String         @unique
   password               String
+  googleSubject          String?        @unique
   ownedTasks             Task[]         @relation("OwnerRelation")
   assignedTasks          Task[]         @relation("AssigneeRelation")
   goalsOwned             Goal[]         @relation("GoalOwner")

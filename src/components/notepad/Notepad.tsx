@@ -26,7 +26,17 @@ const Notepad: React.FC = () => {
   useEffect(() => {
     setUsername(sessionStorage.getItem("username"));
     setProfilePicture(sessionStorage.getItem("profilePicture"));
-  }, []);
+    try {
+      const userId = sessionStorage.getItem("userId");
+      const defaultView = userId ? localStorage.getItem(`taskme:defaultView:${userId}`) : null;
+      if (defaultView === "tasks" || defaultView === "accountability" || defaultView === "inbox") {
+        setView(defaultView);
+      }
+    } catch (error) {
+      console.error("Failed to load workspace settings", error);
+      notifyWarning("Could not load settings from this browser.");
+    }
+  }, [notifyWarning]);
 
   useEffect(() => {
     const userId = sessionStorage.getItem("userId");
@@ -203,7 +213,7 @@ const Notepad: React.FC = () => {
           )}
         </div>
         {options && username && (
-          <ProfileOptions anchor={profileButtonRef} username={username} onClose={closeOptions} />
+          <ProfileOptions anchor={profileButtonRef} onClose={closeOptions} />
         )}
       </header>
       <div className="paper">

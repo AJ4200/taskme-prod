@@ -6,8 +6,14 @@ import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { env } from "~/env";
 import { db } from "~/server/db";
+import { verifyGoogleCredential } from "~/server/google";
 
-type Profile = { id: string; username: string; email: string };
+type Profile = {
+  id: string;
+  username: string;
+  email: string;
+  googleLinked: boolean;
+};
 type Result<T> = { success: true; data: T } | { success: false; error: string };
 
 function authenticatedUserId(token: string): string | null {
@@ -34,10 +40,18 @@ export async function getProfileAction(
   try {
     const user = await db.user.findUnique({
       where: { id: userId },
-      select: { id: true, username: true, email: true },
+      select: { id: true, username: true, email: true, googleSubject: true },
     });
     return user
-      ? { success: true, data: user }
+      ? {
+          success: true,
+          data: {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            googleLinked: !!user.googleSubject,
+          },
+        }
       : { success: false, error: "Account not found. Please log in again." };
   } catch (error) {
     console.error("Failed to load profile", error);
@@ -71,9 +85,17 @@ export async function updateProfileAction(
     const user = await db.user.update({
       where: { id: userId },
       data: { username: username.data },
-      select: { id: true, username: true, email: true },
+      select: { id: true, username: true, email: true, googleSubject: true },
     });
-    return { success: true, data: user };
+    return {
+      success: true,
+      data: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        googleLinked: !!user.googleSubject,
+      },
+    };
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -85,6 +107,73 @@ export async function updateProfileAction(
     return {
       success: false,
       error: "Could not save your profile. Please try again.",
+    };
+  }
+}
+
+export async function linkGoogleAccountAction(
+  token: string,
+  credential: string,
+): Promise<Result<null>> {
+  const userId = authenticatedUserId(token);
+  if (!userId)
+    return {
+      success: false,
+      error: "Your session has expired. Please log in again.",
+    };
+
+  try {
+    const identity = await verifyGoogleCredential(credential);
+    if (!identity)
+      return { success: false, error: "Google sign-in could not be verified." };
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { email: true, googleSubject: true },
+    });
+    if (!user)
+      return {
+        success: false,
+        error: "Account not found. Please log in again.",
+      };
+    if (user.email.toLowerCase() !== identity.email) {
+      return {
+        success: false,
+        error: "Choose the Google account that matches your account email.",
+      };
+    }
+    if (user.googleSubject && user.googleSubject !== identity.sub) {
+      return {
+        success: false,
+        error: "Your account is already linked to a different Google account.",
+      };
+    }
+    const updated = await db.user.updateMany({
+      where: {
+        id: userId,
+        OR: [{ googleSubject: null }, { googleSubject: identity.sub }],
+      },
+      data: { googleSubject: identity.sub },
+    });
+    if (!updated.count)
+      return {
+        success: false,
+        error: "Your Google link changed. Please reload your profile.",
+      };
+    return { success: true, data: null };
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return {
+        success: false,
+        error: "This Google account is already linked to another account.",
+      };
+    }
+    console.error("Failed to link Google account", error);
+    return {
+      success: false,
+      error: "Could not link your Google account. Please try again.",
     };
   }
 }

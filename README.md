@@ -21,7 +21,9 @@ Here're some of the project's best features:
 *   Collaborative task management for improved productivity.
 *   Switch between Tasks, Accountability, and Inbox from the responsive notepad header.
 *   Google sign-in uses your Google profile picture for the current session when available; other sign-ins use a generated avatar.
-*   Open the avatar menu to manage your username and password in Profile settings. Email is read-only because it links Google sign-in; Google-created accounts continue to use Google sign-in.
+*   Open the avatar menu for Profile and Settings. Update your username or password, link a Google account with the same email, and choose a default workspace view for this browser. Email is read-only.
+*   Existing Google users can sign in with Google again or sync from Profile to record their link.
+*   After updating the Prisma schema, run `pnpm db:push` against the configured database before deploying the Google account linking changes.
 
 <h2>🛠️ Installation Steps:</h2>
 

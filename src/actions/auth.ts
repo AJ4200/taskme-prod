@@ -6,6 +6,7 @@ import crypto from "crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "~/server/db";
 import { env } from "~/env";
+import { verifyGoogleCredential } from "~/server/google";
 
 interface LoginInput {
   username: string;
@@ -178,32 +179,11 @@ export async function googleSignInAction(
       return { success: false, status: 400, error: "Google credential is required" };
     }
 
-    const verifyResponse = await fetch(
-      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
-      { cache: "no-store" },
-    );
-
-    if (!verifyResponse.ok) {
+    const payload = await verifyGoogleCredential(credential);
+    if (!payload) {
       return { success: false, status: 401, error: "Invalid Google token" };
     }
-
-    const payload = (await verifyResponse.json()) as {
-      aud?: string;
-      email?: string;
-      email_verified?: string;
-      name?: string;
-      picture?: string;
-    };
-
-    if (payload.aud !== env.GOOGLE_CLIENT_ID) {
-      return { success: false, status: 401, error: "Google token audience mismatch" };
-    }
-
-    const email = payload.email?.toLowerCase();
-
-    if (!email || payload.email_verified !== "true") {
-      return { success: false, status: 401, error: "Google account email is not verified" };
-    }
+    const email = payload.email;
 
     let picture: string | undefined;
     if (payload.picture) {
@@ -221,7 +201,26 @@ export async function googleSignInAction(
 
     const nameSeed = payload.name ?? email.split("@")[0] ?? "user";
 
-    let user = await db.user.findUnique({ where: { email } });
+    let user = await db.user.findUnique({ where: { googleSubject: payload.sub } });
+
+    if (!user) {
+      user = await db.user.findUnique({ where: { email } });
+      if (user?.googleSubject && user.googleSubject !== payload.sub) {
+        return { success: false, status: 409, error: "This account is linked to a different Google account." };
+      }
+      if (user && !user.googleSubject) {
+        const linked = await db.user.updateMany({
+          where: { id: user.id, googleSubject: null },
+          data: { googleSubject: payload.sub },
+        });
+        if (!linked.count) {
+          user = await db.user.findUnique({ where: { id: user.id } });
+          if (!user || user.googleSubject !== payload.sub) {
+            return { success: false, status: 409, error: "This account is linked to a different Google account." };
+          }
+        }
+      }
+    }
 
     if (!user) {
       const base = slugifyUsername(nameSeed);
@@ -238,6 +237,7 @@ export async function googleSignInAction(
           email,
           username,
           password: generatedPassword,
+          googleSubject: payload.sub,
         },
       });
     }

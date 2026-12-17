@@ -20,6 +20,10 @@ declare global {
             callback: (response: { credential: string }) => void;
           }) => void;
           prompt: () => void;
+          renderButton: (
+            element: HTMLElement,
+            options: { theme: string; size: string; text?: string },
+          ) => void;
         };
       };
     };

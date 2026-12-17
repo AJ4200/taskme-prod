@@ -4,20 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FaCog, FaSignOutAlt } from "react-icons/fa";
+import { FaCog, FaSignOutAlt, FaUser } from "react-icons/fa";
 import { setPendingNotification } from "../providers/NotificationProvider";
 
 interface ProfileOptionsProps {
   anchor: React.RefObject<HTMLButtonElement | null>;
-  username: string;
   onClose: () => void;
 }
 
-const ProfileOptions: React.FC<ProfileOptionsProps> = ({
-  anchor,
-  username,
-  onClose,
-}) => {
+const ProfileOptions: React.FC<ProfileOptionsProps> = ({ anchor, onClose }) => {
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{
@@ -83,17 +78,16 @@ const ProfileOptions: React.FC<ProfileOptionsProps> = ({
       className="profile-popover"
       style={{ top: position.top, right: position.right }}
     >
-      <div className="profile-popover-heading">
-        <span>Signed in as</span>
-        <strong>{username}</strong>
-      </div>
       <Link
-        href="/settings"
+        href="/profile"
         className="profile-popover-item"
         onClick={onClose}
         autoFocus
       >
-        <FaCog aria-hidden="true" /> Profile settings
+        <FaUser aria-hidden="true" /> Profile
+      </Link>
+      <Link href="/settings" className="profile-popover-item" onClick={onClose}>
+        <FaCog aria-hidden="true" /> Settings
       </Link>
       <button
         type="button"
